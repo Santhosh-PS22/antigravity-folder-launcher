@@ -1,6 +1,6 @@
 # Antigravity IDE Folder Shortcut (`ag .`)
 
-Open any folder in **Google Antigravity IDE** on Windows by typing `ag .` — just like `code .` opens VS Code.
+A lightweight Windows command-line launcher to open the current folder directly in Google Antigravity IDE, similar to VS Code's `code .` command.
 
 Works in **File Explorer's address bar (`Alt + D`)**, **Command Prompt**, **PowerShell**, **Windows Terminal**, and **Run (`Win + R`)**.
 
