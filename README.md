@@ -151,7 +151,7 @@ For the step-by-step discovery log (from testing `antigravity-ide.cmd`, `ag.cmd`
 
 - **Name:** Santhosh Panneer Selvam
 - **Portfolio:** https://santhosh-ps22.github.io/portfolio/
-- **Email:** `<YOUR_EMAIL_HERE>`
+- **Email:** `santhoshpanneer03@gmail.com`
 - **LinkedIn:** https://www.linkedin.com/in/santhosh-panneer-selvam-547721358/
 
 ## License
