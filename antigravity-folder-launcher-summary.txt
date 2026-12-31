@@ -1,0 +1,273 @@
+ANTIGRAVITY IDE - OPEN CURRENT FOLDER USING A SHORT COMMAND
+===========================================================
+
+PROJECT SUMMARY
+---------------
+Goal:
+Open the folder currently displayed in Windows File Explorer directly in
+Google Antigravity IDE, using a short command similar to VS Code's:
+
+    code .
+
+The desired Antigravity command is:
+
+    ag .
+
+
+COMPUTER / ENVIRONMENT
+---------------------
+Operating system: Windows 11
+Windows user folder: C:\Users\santh
+Antigravity installation folder:
+C:\Users\santh\AppData\Local\Programs\Antigravity IDE\
+
+Antigravity command-line files discovered:
+
+    C:\Users\santh\AppData\Local\Programs\Antigravity IDE\bin\antigravity-ide
+    C:\Users\santh\AppData\Local\Programs\Antigravity IDE\bin\antigravity-ide.cmd
+
+
+WHAT WE WANTED TO ACHIEVE
+-------------------------
+In File Explorer:
+1. Open a project folder.
+2. Press Alt + D to select the address bar.
+3. Type:
+
+       ag .
+
+4. Press Enter.
+5. Antigravity should open that current folder.
+
+This should work like typing "code ." to open the folder in VS Code.
+
+
+STEPS WE PERFORMED AND ISSUES FACED
+-----------------------------------
+
+1. Checked whether an Antigravity command was available
+
+Command:
+
+    where.exe antigravity
+
+Result:
+Windows could not find a command named "antigravity".
+
+Then checked:
+
+    where.exe antigravity-ide
+
+Result:
+Windows found these files:
+
+    ...\bin\antigravity-ide
+    ...\bin\antigravity-ide.cmd
+
+This showed that Antigravity's installed launcher command is named
+"antigravity-ide", not "antigravity".
+
+2. Tried the launcher command
+
+The command:
+
+    antigravity-ide .
+
+opened the launcher script as a file in Antigravity instead of executing
+the IDE launcher correctly.
+
+The Windows CMD launcher was then used explicitly:
+
+    antigravity-ide.cmd .
+
+This successfully opened the current project folder when run from CMD.
+
+3. Created a short CMD alias
+
+A file named ag.cmd was created in the Antigravity bin folder:
+
+    C:\Users\santh\AppData\Local\Programs\Antigravity IDE\bin\ag.cmd
+
+Its contents were:
+
+    @echo off
+    call "%~dp0antigravity-ide.cmd" %*
+
+This forwards the arguments to Antigravity's original CMD launcher.
+
+The command "ag ." worked when executed from CMD.
+
+4. Tested the command in File Explorer
+
+In File Explorer, pressing Alt + D and entering:
+
+    ag .
+
+did not launch Antigravity. File Explorer opened the browser instead.
+
+The reason is that File Explorer's address bar does not resolve a CMD
+batch file in exactly the same way as the CMD terminal.
+
+5. Tested using CMD explicitly from File Explorer
+
+In File Explorer's address bar, this command was tested:
+
+    cmd /c ag .
+
+This successfully opened the current folder in Antigravity.
+
+This confirmed that:
+- The ag.cmd wrapper works.
+- The original Antigravity launcher works.
+- The current folder can be passed to Antigravity.
+- The remaining problem is launching the CMD script directly from
+  File Explorer's address bar without typing "cmd /c".
+
+6. Tried Windows App Paths Registry configuration
+
+The following Registry location was used:
+
+    HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\App Paths\ag.exe
+
+The default value was set to:
+
+    C:\Windows\System32\cmd.exe
+
+The Path value was set to the Antigravity bin folder.
+
+Problem:
+Typing "ag ." in File Explorer opened Command Prompt instead of
+Antigravity. This happened because the Registry entry pointed to
+cmd.exe, not to a dedicated launcher that forwards the arguments.
+
+The incorrect ag.exe Registry key was subsequently identified for removal
+before trying a different approach.
+
+7. Checked whether the C# compiler was available
+
+Command:
+
+    dir "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+
+Result:
+The file existed:
+
+    C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+
+This is the C# compiler (csc.exe). It can compile a C# source file into
+a Windows executable.
+
+
+PROPOSED NEXT APPROACH (NOT YET CONFIRMED AS WORKING)
+----------------------------------------------------
+The proposed solution is to create a small C# Windows executable named
+ag.exe.
+
+Its purpose is to:
+1. Start cmd.exe without displaying a separate console window.
+2. Run the existing antigravity-ide.cmd launcher.
+3. Pass the current folder (.) to the launcher.
+4. Use the current working directory so the correct project folder opens.
+
+The proposed source file is:
+
+    ag.cs
+
+The proposed executable is:
+
+    ag.exe
+
+The proposed location for both files is:
+
+    C:\Users\santh\AppData\Local\Programs\Antigravity IDE\bin\
+
+The proposed C# source code is:
+
+    using System;
+    using System.Diagnostics;
+    using System.IO;
+
+    class Launcher
+    {
+        static void Main()
+        {
+            string launcher = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                "antigravity-ide.cmd"
+            );
+
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = "cmd.exe";
+            psi.Arguments = "/d /c \"\"" + launcher + "\" .\"";
+            psi.WorkingDirectory = Environment.CurrentDirectory;
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+
+            Process.Start(psi);
+        }
+    }
+
+The proposed compilation command is:
+
+    "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /out:"%LOCALAPPDATA%\Programs\Antigravity IDE\bin\ag.exe" "%LOCALAPPDATA%\Programs\Antigravity IDE\bin\ag.cs"
+
+The proposed Registry registration commands are:
+
+    reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\ag.exe" /ve /t REG_SZ /d "%LOCALAPPDATA%\Programs\Antigravity IDE\bin\ag.exe" /f
+
+    reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\ag.exe" /v Path /t REG_SZ /d "%LOCALAPPDATA%\Programs\Antigravity IDE\bin" /f
+
+IMPORTANT:
+The C# launcher and Registry setup above were proposed as the next
+experiment. They have NOT yet been confirmed as successfully created,
+compiled, registered, or tested. The direct "ag ." command in File
+Explorer must not be described as working until it is tested.
+
+CURRENT CONFIRMED WORKING COMMANDS
+----------------------------------
+From CMD, inside a project folder:
+
+    antigravity-ide.cmd .
+
+Also confirmed from the File Explorer address bar (Alt + D):
+
+    cmd /c ag .
+
+CURRENT STATUS
+--------------
+Confirmed:
+- Antigravity is installed.
+- Its Windows launcher is antigravity-ide.cmd.
+- The ag.cmd wrapper was created.
+- The wrapper works from CMD.
+- "cmd /c ag ." works from File Explorer and opens the correct folder.
+- The .NET Framework C# compiler (csc.exe) exists.
+
+Not yet confirmed:
+- Creating and compiling the custom ag.exe launcher.
+- Registering the custom executable through App Paths.
+- Opening Antigravity using only "ag ." in File Explorer.
+
+KEY LEARNING POINTS
+-------------------
+- A .cmd file is a Windows command script.
+- A .cs file contains C# source code.
+- csc.exe compiles C# source code into an executable.
+- A .exe file can start another process using Process.Start().
+- ProcessStartInfo controls the executable, arguments, working directory,
+  and window behaviour of a new process.
+- Environment.CurrentDirectory represents the current working directory.
+- The dot (.) means the current directory.
+- Windows Registry App Paths can register an executable's location.
+- CMD, PowerShell, and File Explorer's address bar do not handle commands
+  and scripts in exactly the same way.
+
+REPOSITORY PURPOSE
+------------------
+This project documents a Windows productivity customization:
+creating a short command to open the current File Explorer folder in
+Antigravity IDE, similar to the VS Code "code ." workflow.
+
+The repository should document the problem, the experiments, the
+confirmed working workaround, and the final verified launcher solution
+once the C# executable approach has been tested successfully.
